@@ -27,41 +27,56 @@
 
 ### 事前準備
 
-1. **リポジトリのクローン**
+1. リポジトリのクローン  
    ターミナルを起動し、リポジトリをローカルにクローンします。
    ```bash
    git clone https://github.com/nnh/JALSG-CS-17-Molecular.git
    ```
-2. ディレクトリの作成とテンプレートの配置
+2. ディレクトリの作成とテンプレートの配置  
    プロジェクトのルートディレクトリ（JALSG-CS-17-Molecular）にて、以下の準備を行ってください。
+   - output/QC フォルダを作成する。
+   - output フォルダ直下に、テンプレートとなるExcelファイル（CS-17-Molecular定期報告\_YYYYMMDD.xlsx）を格納する。
 
-- output/QC フォルダを作成する。
-- output フォルダ直下に、テンプレートとなるExcelファイル（CS-17-Molecular定期報告\_YYYYMMDD.xlsx）を格納する。
+### ディレクトリ構造の確認
 
-### 実行方法
+以下のフォルダやファイルが存在することを確認してください。他のフォルダがあってもOKです。
 
-#### ディレクトリ構造の確認
-
-以下の構成になっていることを確認してください。
+```Plaintext
+/Box/Stat/Trials/JAGSE/CS-17-Molecular_interim
+└── input/
+  ├── rawdata/ # 各ドメインのCSVを格納
+  └── ext/ # diseases.csv, facilities.csv を格納
+```
 
 ```Plaintext
 JALSG-CS-17-Molecular/
-├── input/
-│ ├── rawdata/ # 各ドメインのCSVを格納
-│ └── ext/ # diseases.csv, facilities.csv を格納
 ├── output/
 │ ├── CS-17-Molecular定期報告\_YYYYMMDD.xlsx (テンプレート)
 │ └── QC/ # 空のフォルダ
-└── cs-17-molecular.R
+└── program/
+  └── QC/
+    └── cs-17-molecular.R
 ```
 
-#### スクリプトの実行
+## スクリプトの実行
 
-RStudioで cs-17-molecular.R を開き Source を実行します。
+1. **RStudioでプロジェクトを作成**
+   1. RStudioを起動します
+   2. 画面左上の「File」→「New Project...」をクリックします
+   3. 「Existing Directory」を選択します
+   4. 「Browse」をクリックし、「JALSG-CS-17-Molecular」フォルダを選択します
+   5. 「Create Project」をクリックします
 
-#### 出力の確認
+2. **スクリプトを実行**
+   1. 画面左上の「File」→「Open File」をクリックします
+   2. 「program」→「QC」→「cs-17-molecular.R」を探して開いてください
 
-処理完了後、output/QC/ フォルダ内に、実行日の日付が付与されたExcelファイル（例: CS-17-Molecular定期報告\_20260402.xlsx）が生成されます。
+3. **スクリプトを実行**  
+   「Source」をクリックして実行してください
+
+4. 出力の確認
+
+   処理完了後、JALSG-CS-17-Molecular/output/QC/ フォルダ内に、実行日の日付が付与されたExcelファイル（例: CS-17-Molecular定期報告\_20260402.xlsx）が生成されます。
 
 ## 注意事項
 
