@@ -191,5 +191,8 @@ local({
   comment <- data.frame(c("*1:寛解もしくは安定例の場合", "*2:死亡症例の場合"))
   writeData(output_wb, sheet=target_sheet_name, x=comment, withFilter=F, sep=",", colNames=F,
             startCol=1, startRow=output_row)
+  # Remove references to non-existent drawing/vmlDrawing parts added by loadWorkbook()
+  output_wb$worksheets_rels <- lapply(output_wb$worksheets_rels,
+                                      function(x) x[!grepl("relationships/(drawing|vmlDrawing)\"", x)])
   saveWorkbook(output_wb, output_path, overwrite=T)
 })
