@@ -119,7 +119,8 @@ local({
   temp_CE <- raw_CE %>% select(c(USUBJID, CEDTC)) %>% group_by(USUBJID) %>% filter(CEDTC == min(CEDTC))
   table2 <<- table2 %>% left_join(temp_RS, by=c("USUBJID", "EPOCH"="RS_EPOCH")) %>% left_join(temp_CE, by="USUBJID")
 })
-table2$remission <- ifelse(is.na(table2["EPOCH"]), NA,
+# NA if the RS record could not be joined
+table2$remission <- ifelse(is.na(table2["EPOCH"]) | is.na(table2["RSORRES"]), NA,
                            ifelse((table2["EPOCH"] == "INDUCTION THERAPY" &
                                    (table2["RSORRES"] == "CR" | table2["RSORRES"] == "CRi")), "有", "無"))
 table2$relapse <- ifelse(table2$remission == "無", NA, ifelse(!is.na(table2$CEDTC), "有", "無"))
