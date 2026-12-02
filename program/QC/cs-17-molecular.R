@@ -1,7 +1,7 @@
 # CS-17-Molecular_interim
 # Mariko Ohtsuka
 # 2019/11/5 created
-# 2022/6/2 fixed
+# 2026/12/2 fixed
 # ------ Remove objects ------
 rm(list=ls())
 # ------ library ------
@@ -66,12 +66,18 @@ str_c(parent_path, "/input/ext/facilities.csv") %>% ReadCsvFiles("utf-8")
 # ------ common processing ------
 local({
   target_cs_17 <- get(kCS_17) %>% select(c(cs_17_subjid=症例登録番号, 登録コード))
-  target_molecular <- get(kCS_17_Molecular) %>% select(c(molecular_subjid=症例登録番号, 登録コード, 施設名.ja.=シート作成時施設名))
+  target_molecular <- get(kCS_17_Molecular) %>% select(c(molecular_subjid=症例登録番号, 登録コード))
   # Combine CS-17 and molecular with registration code
   molecular_registration <- target_molecular %>% inner_join(target_cs_17, by="登録コード")
+  # Facility name from DM.SITEID
+  # Exclude non-numeric facility codes (e.g. "04007602R") to avoid coercion warnings
+  df_facilities <- raw_facilities %>% filter(str_detect(施設コード, "^[0-9]+$"))
+  df_facilities$code <- as.numeric(df_facilities$施設コード)
+  df_facilities <- df_facilities %>% select(c(code, 施設名.ja.))
   DM <- raw_DM
-  DM <<- DM[, c("SUBJID", "USUBJID", "BRTHDTC", "SEX")] %>%
-    inner_join(molecular_registration, by=c("SUBJID"="cs_17_subjid"))
+  DM <<- DM[, c("SUBJID", "USUBJID", "BRTHDTC", "SEX", "SITEID")] %>%
+    inner_join(molecular_registration, by=c("SUBJID"="cs_17_subjid")) %>%
+    left_join(df_facilities, by=c("SITEID"="code"))
 })
 # ------ Table 1 ------
 # Sort by descending number of cases, ascending order of facility name
@@ -113,7 +119,8 @@ local({
   temp_CE <- raw_CE %>% select(c(USUBJID, CEDTC)) %>% group_by(USUBJID) %>% filter(CEDTC == min(CEDTC))
   table2 <<- table2 %>% left_join(temp_RS, by=c("USUBJID", "EPOCH"="RS_EPOCH")) %>% left_join(temp_CE, by="USUBJID")
 })
-table2$remission <- ifelse(is.na(table2["EPOCH"]), NA,
+# NA if the RS record could not be joined
+table2$remission <- ifelse(is.na(table2["EPOCH"]) | is.na(table2["RSORRES"]), NA,
                            ifelse((table2["EPOCH"] == "INDUCTION THERAPY" &
                                    (table2["RSORRES"] == "CR" | table2["RSORRES"] == "CRi")), "有", "無"))
 table2$relapse <- ifelse(table2$remission == "無", NA, ifelse(!is.na(table2$CEDTC), "有", "無"))
@@ -185,5 +192,8 @@ local({
   comment <- data.frame(c("*1:寛解もしくは安定例の場合", "*2:死亡症例の場合"))
   writeData(output_wb, sheet=target_sheet_name, x=comment, withFilter=F, sep=",", colNames=F,
             startCol=1, startRow=output_row)
+  # Remove references to non-existent drawing/vmlDrawing parts added by loadWorkbook()
+  output_wb$worksheets_rels <- lapply(output_wb$worksheets_rels,
+                                      function(x) x[!grepl("relationships/(drawing|vmlDrawing)\"", x)])
   saveWorkbook(output_wb, output_path, overwrite=T)
 })
