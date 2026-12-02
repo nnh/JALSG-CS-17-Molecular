@@ -1,7 +1,7 @@
 # CS-17-Molecular_interim
 # Mariko Ohtsuka
 # 2019/11/5 created
-# 2022/6/2 fixed
+# 2026/12/2 fixed
 # ------ Remove objects ------
 rm(list=ls())
 # ------ library ------
@@ -66,12 +66,18 @@ str_c(parent_path, "/input/ext/facilities.csv") %>% ReadCsvFiles("utf-8")
 # ------ common processing ------
 local({
   target_cs_17 <- get(kCS_17) %>% select(c(cs_17_subjid=症例登録番号, 登録コード))
-  target_molecular <- get(kCS_17_Molecular) %>% select(c(molecular_subjid=症例登録番号, 登録コード, 施設名.ja.=シート作成時施設名))
+  target_molecular <- get(kCS_17_Molecular) %>% select(c(molecular_subjid=症例登録番号, 登録コード))
   # Combine CS-17 and molecular with registration code
   molecular_registration <- target_molecular %>% inner_join(target_cs_17, by="登録コード")
+  # Facility name from DM.SITEID
+  # Exclude non-numeric facility codes (e.g. "04007602R") to avoid coercion warnings
+  df_facilities <- raw_facilities %>% filter(str_detect(施設コード, "^[0-9]+$"))
+  df_facilities$code <- as.numeric(df_facilities$施設コード)
+  df_facilities <- df_facilities %>% select(c(code, 施設名.ja.))
   DM <- raw_DM
-  DM <<- DM[, c("SUBJID", "USUBJID", "BRTHDTC", "SEX")] %>%
-    inner_join(molecular_registration, by=c("SUBJID"="cs_17_subjid"))
+  DM <<- DM[, c("SUBJID", "USUBJID", "BRTHDTC", "SEX", "SITEID")] %>%
+    inner_join(molecular_registration, by=c("SUBJID"="cs_17_subjid")) %>%
+    left_join(df_facilities, by=c("SITEID"="code"))
 })
 # ------ Table 1 ------
 # Sort by descending number of cases, ascending order of facility name
