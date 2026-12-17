@@ -1,7 +1,7 @@
 # CS-17-Molecular_interim
 # Mariko Ohtsuka
 # 2019/11/5 created
-# 2026/12/2 fixed
+# 2026/12/17 fixed
 # ------ Remove objects ------
 rm(list=ls())
 # ------ library ------
@@ -63,12 +63,37 @@ registration_list %>% ReadCsvFiles("utf-8")
 exclude_registration_list %>% ReadCsvFiles("utf-8")
 str_c(parent_path, "/input/ext/diseases.csv") %>% ReadCsvFiles("utf-8")
 str_c(parent_path, "/input/ext/facilities.csv") %>% ReadCsvFiles("utf-8")
+# Mapping of registration codes for the same case (Molecular -> CS-17). Not required.
+jalsg_code_map_path <- str_c(parent_path, "/input/ext/jalsg_code_map.csv")
+if (file.exists(jalsg_code_map_path)){
+  jalsg_code_map <- read.csv(jalsg_code_map_path, stringsAsFactors=F, fileEncoding="utf-8") %>%
+                      select(c(mol_jalsg, cs17_jalsg))
+} else {
+  jalsg_code_map <- data.frame(mol_jalsg=integer(0), cs17_jalsg=integer(0))
+}
 # ------ common processing ------
 local({
-  target_cs_17 <- get(kCS_17) %>% select(c(cs_17_subjid=症例登録番号, 登録コード))
-  target_molecular <- get(kCS_17_Molecular) %>% select(c(molecular_subjid=症例登録番号, 登録コード))
+  mol_codes <- get(kCS_17_Molecular)$登録コード
+  cs_17_codes <- get(kCS_17)$登録コード
+  # Check the mapping
+  if (!all(jalsg_code_map$mol_jalsg %in% mol_codes) | !all(jalsg_code_map$cs17_jalsg %in% cs_17_codes)){
+    stop("jalsg_code_map.csv: 登録票に存在しない登録コードがあります")
+  }
+  if (any(duplicated(jalsg_code_map$mol_jalsg)) | any(duplicated(jalsg_code_map$cs17_jalsg)) |
+      any(jalsg_code_map$cs17_jalsg %in% mol_codes)){
+    stop("jalsg_code_map.csv: 1つの登録コードが複数の症例に対応しています")
+  }
+  if (any(jalsg_code_map$mol_jalsg %in% cs_17_codes)){
+    warning("jalsg_code_map.csv: CS-17登録票に同じ登録コードがあり、対応表を使わずに結合できる行があります")
+  }
+  target_cs_17 <- get(kCS_17) %>% select(c(cs_17_subjid=症例登録番号, join_code=登録コード))
+  # Registration code for joining: replaced by the mapping if present, 登録コード (Molecular) is kept for output
+  target_molecular <- get(kCS_17_Molecular) %>% select(c(molecular_subjid=症例登録番号, 登録コード)) %>%
+                        left_join(jalsg_code_map, by=c("登録コード"="mol_jalsg")) %>%
+                        mutate(join_code=ifelse(is.na(cs17_jalsg), 登録コード, cs17_jalsg)) %>%
+                        select(-cs17_jalsg)
   # Combine CS-17 and molecular with registration code
-  molecular_registration <- target_molecular %>% inner_join(target_cs_17, by="登録コード")
+  molecular_registration <- target_molecular %>% inner_join(target_cs_17, by="join_code") %>% select(-join_code)
   # Facility name from DM.SITEID
   # Exclude non-numeric facility codes (e.g. "04007602R") to avoid coercion warnings
   df_facilities <- raw_facilities %>% filter(str_detect(施設コード, "^[0-9]+$"))
